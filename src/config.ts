@@ -12,6 +12,16 @@ export interface Config {
    * `https://owner.github.io`.
    */
   corsOrigins: string[];
+  /**
+   * Public origin of this server (for example `https://tf.example.com`), used
+   * by the MCP connector for OAuth metadata, upload links and download links.
+   * When unset it is derived from the request (`X-Forwarded-*` aware).
+   */
+  publicBaseUrl?: string | null;
+  /** Dashboard URL; MCP tools link to `<dashboardUrl>#/apps/<appId>`. */
+  dashboardUrl?: string | null;
+  /** Lets the MCP `import_apk_from_url` tool fetch private/LAN addresses. */
+  mcpImportAllowPrivate?: boolean;
 }
 
 const DEFAULT_PORT = 8080;
@@ -36,7 +46,45 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const logLevel = env.LOG_LEVEL?.trim() || "info";
   const corsOrigins = parseCorsOrigins(env.CORS_ORIGINS);
 
-  return { host, port, dataDir, logLevel, maxApkBytes, corsOrigins };
+  const publicBaseUrl = parseHttpUrl(env.PUBLIC_BASE_URL, "PUBLIC_BASE_URL", true);
+  const dashboardUrl = parseHttpUrl(env.DASHBOARD_URL, "DASHBOARD_URL", false);
+  const mcpImportAllowPrivate = /^(1|true|yes)$/i.test(env.MCP_IMPORT_ALLOW_PRIVATE?.trim() ?? "");
+
+  return {
+    host,
+    port,
+    dataDir,
+    logLevel,
+    maxApkBytes,
+    corsOrigins,
+    publicBaseUrl,
+    dashboardUrl,
+    mcpImportAllowPrivate,
+  };
+}
+
+function parseHttpUrl(raw: string | undefined, name: string, originOnly: boolean): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`Invalid ${name} "${value}": expected an http(s) URL`);
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`Invalid ${name} "${value}": expected http(s)`);
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new Error(`Invalid ${name} "${value}": remove credentials, query and fragment`);
+  }
+  if (originOnly) {
+    if (url.pathname !== "/") {
+      throw new Error(`Invalid ${name} "${value}": use an origin without a path`);
+    }
+    return url.origin;
+  }
+  return url.href.replace(/\/+$/, "");
 }
 
 function parseCorsOrigins(raw: string | undefined): string[] {

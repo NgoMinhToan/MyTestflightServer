@@ -353,6 +353,15 @@ curl -X POST "$BASE/api/v1/import?create=true" \
 - 201 khi app/version/artifact mới; 200 khi chỉ thay thế. Nhiều APK split cùng versionName/versionCode
   nằm trong một version, mỗi ABI một artifact.
 
+## MCP connector cho Claude
+
+`/mcp` là MCP server (Streamable HTTP + OAuth) để Claude ở project khác "đưa app lên testflight":
+lấy link upload một lần, chạy `curl` với APK vừa build, rồi trả link cài đặt/dashboard. Tools:
+`list_apps`, `get_app`, `prepare_upload`, `import_apk_from_url`, `update_build`, `delete_build`.
+Thêm vào claude.ai: **Settings → Connectors → Add custom connector**, URL
+`https://<domain>/mcp`, đăng nhập bằng management key. Cần HTTPS công khai và nên đặt
+`PUBLIC_BASE_URL`. Chi tiết triển khai, bảo mật và Claude Code: [docs/mcp-connector.md](docs/mcp-connector.md).
+
 ## Management key
 
 ```json
@@ -425,6 +434,9 @@ manifest base64; không cần Android build. Fixture tổng hợp được tạo
 | `LOG_LEVEL` | `info` | Pino level |
 | `MAX_APK_BYTES` | `536870912` | Kích thước tối đa một APK |
 | `CORS_ORIGINS` | *(rỗng)* | Origin browser được phép, hoặc `*`; rỗng tắt CORS |
+| `PUBLIC_BASE_URL` | *(suy ra từ request)* | Origin công khai (vd. `https://tf.example.com`) cho MCP/OAuth và link cài đặt |
+| `DASHBOARD_URL` | *(rỗng)* | Dashboard; tool MCP trả link `<DASHBOARD_URL>/#/apps/<appId>` |
+| `MCP_IMPORT_ALLOW_PRIVATE` | *(tắt)* | `1` cho `import_apk_from_url` tải từ IP nội bộ và `http://` |
 
 `$DATA_DIR/config.json` là cấu hình file (`management_key`), không phải biến môi trường; tạo ở lần
 khởi động đầu và đọc lại mỗi request ghi.
