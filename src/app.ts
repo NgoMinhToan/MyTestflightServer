@@ -1,6 +1,7 @@
 import { createReadStream } from "node:fs";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import { registerAdminRoutes } from "./admin-routes";
+import { registerMcpRoutes } from "./mcp/routes";
 import { AppsService } from "./apps-service";
 import { AppsWriter } from "./apps-writer";
 import type { Config } from "./config";
@@ -172,6 +173,7 @@ export function buildApp(config: Config, options: BuildAppOptions = {}): Fastify
   );
 
   app.register(registerAdminRoutes, { config, service, writer });
+  app.register(registerMcpRoutes, { config, service, writer });
 
   app.setNotFoundHandler((_request, reply) => {
     sendError(reply, 404, "not_found", "Route not found");
