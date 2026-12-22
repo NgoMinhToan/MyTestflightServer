@@ -3,7 +3,7 @@
 Server có sẵn một **MCP server** (Model Context Protocol) tại `/mcp`. Khi thêm nó làm
 *custom connector* trên claude.ai (hoặc `claude mcp add` trong Claude Code), Claude ở **bất kỳ
 project nào** có thể build APK rồi đẩy lên MyTestflight chỉ với một câu như
-"đưa app lên testflight", sau đó trả lại link cài đặt và link dashboard.
+"đưa app lên testflight", sau đó trả lại link mở app, link cài đặt và link dashboard.
 
 ```text
 Claude (project khác) ── OAuth ──► /oauth/*        (đăng nhập bằng management key, 1 lần)
@@ -32,7 +32,8 @@ Mọi tool ghi dùng chung đường `POST /api/v1/import`: package/version/minS
 từ chính APK, app được tự tạo theo package (giống dashboard). `allowMismatch` chỉ nên dùng khi
 người dùng yêu cầu.
 
-Kết quả upload (JSON mà `curl` in ra) có `version.downloadUrl`, `links.install`,
+Kết quả upload (JSON mà `curl` in ra) có `links.openInApp` (mở thẳng app MyTestflight, nên đưa
+cho người dùng trước), `links.deepLink` (`testflight://apps/<appId>`), `links.install` (tải APK),
 `links.dashboard`. Link dashboard chỉ có khi đặt `DASHBOARD_URL`.
 
 ## Triển khai
