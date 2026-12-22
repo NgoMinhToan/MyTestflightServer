@@ -4,6 +4,7 @@ import type { AppsService } from "../apps-service";
 import type { AppsWriter, ImportApkOptions } from "../apps-writer";
 import type { Config } from "../config";
 import { HttpError } from "../http-errors";
+import { deepLink, openPath } from "../open-routes";
 import { requireValidId, requireValidVersionName } from "../params";
 import type {
   AppDetail,
@@ -163,6 +164,8 @@ function presentApp(context: ToolContext, app: AppSummary) {
       ? presentVersion(context.baseUrl, app.latestVersion)
       : null,
     iconUrl: absolute(context.baseUrl, app.iconPath),
+    openInAppUrl: `${context.baseUrl}${openPath(app.id)}`,
+    deepLink: deepLink(app.id),
     dashboardUrl: dashboardLink(context.config, app.id),
   };
 }
@@ -195,6 +198,8 @@ export function presentImport(
       testOnly: detected.testOnly,
     },
     links: {
+      openInApp: `${context.baseUrl}${openPath(app.id)}`,
+      deepLink: deepLink(app.id),
       install: absolute(context.baseUrl, version.downloadPath),
       dashboard: dashboardLink(context.config, app.id),
       catalog: `${context.baseUrl}/api/v1/apps/${encodeURIComponent(app.id)}`,
@@ -245,7 +250,7 @@ const TOOLS: ToolDefinition[] = [
     name: "list_apps",
     title: "List TestFlight apps",
     description:
-      "List every app on the MyTestflight server with its latest build, install (download) link and dashboard link.",
+      "List every app on the MyTestflight server with its latest build, open-in-app link, install (download) link and dashboard link.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (_args, context) => {
@@ -294,7 +299,7 @@ const TOOLS: ToolDefinition[] = [
     name: "prepare_upload",
     title: "Get an APK upload link",
     description:
-      "Start putting an Android build on TestFlight ('đưa app lên testflight'). Returns a one-time upload URL valid for 30 minutes and the exact curl command to run in a shell where the APK was built. Run the command, then read the JSON it prints: it contains the published version and the install/dashboard links to give the user. Build a release or debug APK first (for example `./gradlew assembleRelease`); AAB files are not supported. For several per-ABI APKs of one version, call this once per APK.",
+      "Start putting an Android build on TestFlight ('đưa app lên testflight'). Returns a one-time upload URL valid for 30 minutes and the exact curl command to run in a shell where the APK was built. Run the command, then read the JSON it prints: it contains the published version and the links to give the user (links.openInApp first). Build a release or debug APK first (for example `./gradlew assembleRelease`); AAB files are not supported. For several per-ABI APKs of one version, call this once per APK.",
     inputSchema: {
       type: "object",
       properties: {
@@ -322,7 +327,7 @@ const TOOLS: ToolDefinition[] = [
         maxBytes: context.config.maxApkBytes,
         curl: `curl --fail-with-body -sS -X PUT -H 'Content-Type: application/vnd.android.package-archive' --data-binary @${quotedFile} '${uploadUrl}'`,
         next:
-          "Run the curl command. On success it prints JSON with version.downloadUrl and links.dashboard; share those with the user. If the shell cannot reach the server, use import_apk_from_url with a public https URL of the APK instead.",
+          "Run the curl command. On success it prints JSON with links.openInApp, links.install and links.dashboard; share those with the user, links.openInApp first. If the shell cannot reach the server, use import_apk_from_url with a public https URL of the APK instead.",
       };
     },
   },
@@ -330,7 +335,7 @@ const TOOLS: ToolDefinition[] = [
     name: "import_apk_from_url",
     title: "Publish an APK from a URL",
     description:
-      "Put an Android build on TestFlight when the APK is already hosted somewhere reachable over https (GitHub release asset, CI artifact with a pre-signed link, object storage). The server downloads it, verifies the manifest and publishes it. Returns the published version with install and dashboard links.",
+      "Put an Android build on TestFlight when the APK is already hosted somewhere reachable over https (GitHub release asset, CI artifact with a pre-signed link, object storage). The server downloads it, verifies the manifest and publishes it. Returns the published version with open-in-app, install and dashboard links.",
     inputSchema: {
       type: "object",
       properties: {
@@ -462,5 +467,6 @@ When the user asks to put a build on TestFlight ("đưa app lên testflight", "u
 1. Build an APK (e.g. ./gradlew assembleRelease or assembleDebug). AAB is not supported.
 2. Call prepare_upload (pass releaseNotes summarising the change) and run the returned curl command in your shell.
    If your shell cannot reach the server but the APK has a public https URL, call import_apk_from_url instead.
-3. Reply with the install link (version.downloadUrl) and the dashboard link. Testers can also install from the MyTestflight Android app.
+3. Reply with links.openInApp first: tapping it on the phone opens this app inside the MyTestflight Android app, ready to install. It is https, so it stays clickable in chat; links.deepLink (testflight://apps/<appId>) goes to the same place where custom schemes work.
+   Then add links.install (direct APK download) as a fallback, and the dashboard link when present.
 Use list_apps/get_app to answer questions about existing builds.`;

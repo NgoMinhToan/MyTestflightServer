@@ -290,6 +290,8 @@ test("prepare_upload hands out a one-time link that publishes the APK", async (t
   assert.equal(result.version.versionName, "1.4.2");
   assert.equal(result.version.releaseNotes, "Sửa lỗi đăng nhập");
   assert.equal(result.links.install, `${BASE}/api/v1/apps/com.company.crm/versions/1.4.2/download`);
+  assert.equal(result.links.openInApp, `${BASE}/open/apps/com.company.crm`);
+  assert.equal(result.links.deepLink, "testflight://apps/com.company.crm");
   assert.equal(result.links.dashboard, "https://ngominhtoan.github.io/MyTestflightDashboard/#/apps/com.company.crm");
 
   const reused = await app.inject({ method: "PUT", url: path, payload: apk, headers: { "content-type": APK } });

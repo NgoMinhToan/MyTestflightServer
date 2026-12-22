@@ -7,6 +7,7 @@ import { AppsWriter } from "./apps-writer";
 import type { Config } from "./config";
 import { HttpError, sendError } from "./http-errors";
 import { ensureManagementConfig } from "./management-config";
+import { registerOpenRoutes } from "./open-routes";
 import { parseAbiQuery, requireValidId, requireValidVersionName } from "./params";
 
 export interface BuildAppOptions {
@@ -172,6 +173,7 @@ export function buildApp(config: Config, options: BuildAppOptions = {}): Fastify
     },
   );
 
+  registerOpenRoutes(app, service);
   app.register(registerAdminRoutes, { config, service, writer });
   app.register(registerMcpRoutes, { config, service, writer });
 

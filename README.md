@@ -270,6 +270,29 @@ tả artifact mặc định. `?abi=` yêu cầu đúng artifact đó (không fal
 `X-Checksum-Sha256` khi artifact có digest. Phiên bản mới nhất là `versionCode` cao nhất, tie-break
 theo tên số học.
 
+### Link mở thẳng app MyTestflight
+
+Khi gửi link cài đặt cho người dùng (kể cả Claude ở project khác), hãy đưa **link mở app** trước,
+link tải APK chỉ là dự phòng:
+
+| Link | Khi nào dùng |
+|---|---|
+| `https://<server>/open/apps/<appId>` | **Mặc định.** Bấm được trong mọi khung chat/email; trang này tự chuyển sang app, kèm nút tải APK nếu máy chưa cài MyTestflight |
+| `testflight://apps/<appId>` | Nơi cho phép custom scheme: nút trong app/web của bạn, QR code, `adb`. Nhiều khung chat không cho bấm loại link này |
+| `https://<server>/open`, `testflight://` | Chỉ mở MyTestflight, không chọn app |
+
+`<appId>` là `id` trong `GET /api/v1/apps`, mặc định bằng package name. Ví dụ câu trả lời sau khi
+publish `com.company.crm`:
+
+```markdown
+[Mở trong MyTestflight](https://tf.example.com/open/apps/com.company.crm)
+[Tải APK](https://tf.example.com/api/v1/apps/com.company.crm/versions/1.4.2/download)
+```
+
+Qua connector MCP thì không phải tự ghép: dùng `links.openInApp` và `links.deepLink` trong kết quả
+upload, hoặc `openInAppUrl` và `deepLink` từ `list_apps`/`get_app`. Cần app MyTestflight **0.4.0** trở
+lên, đã trỏ tới đúng server này trong tab Settings.
+
 ### Ghi (cần `X-Management-Key`)
 
 `POST`, `PUT`, `DELETE` đều yêu cầu header khớp `management_key` trong `$DATA_DIR/config.json`;
@@ -356,7 +379,7 @@ curl -X POST "$BASE/api/v1/import?create=true" \
 ## MCP connector cho Claude
 
 `/mcp` là MCP server (Streamable HTTP + OAuth) để Claude ở project khác "đưa app lên testflight":
-lấy link upload một lần, chạy `curl` với APK vừa build, rồi trả link cài đặt/dashboard. Tools:
+lấy link upload một lần, chạy `curl` với APK vừa build, rồi trả link mở app, link cài đặt và dashboard. Tools:
 `list_apps`, `get_app`, `prepare_upload`, `import_apk_from_url`, `update_build`, `delete_build`.
 Thêm vào claude.ai: **Settings → Connectors → Add custom connector**, URL
 `https://<domain>/mcp`, đăng nhập bằng management key. Cần HTTPS công khai và nên đặt
